@@ -1,0 +1,5 @@
+{
+  "appService.zipIgnorePattern": ["node_modules{,/**}", ".vscode{,/**}"],
+  "appService.defaultWebAppToDeploy": "/subscriptions/d73c04dd-b7d5-44f6-8bb2-16f2db6ba586/resourceGroups/appsvc_linux_westus2/providers/Microsoft.Web/sites/ChessKelu",
+  "appService.deploySubpath": "."
+}
