@@ -11,7 +11,8 @@ Minimal Express API with JSON file storage to back your Android app.
 - `GET /users/by-email/:email` – fetch user by email
 - `PATCH /users/:id/profile` – update profile fields
   - body: `{ "profileImageUri": string|null, "location": string|null }`
-- `POST /upload/image` – upload profile image
+- `POST /upload/image` – upload profile image (replaces existing for the user, deleting old one)
+  - Query param: `?userId=<id>` (required)
   - multipart/form-data with `image` field; returns `{ "imageUrl": "https://..." }`
 - `PATCH /users/by-email/:email/profile` – upsert profile by email (creates user if missing)
   - body: `{ "profileImageUrl": string|null, "location": string|null, "nombre"?: string, "passwordHash": string }`
