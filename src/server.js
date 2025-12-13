@@ -21,18 +21,18 @@ app.use(express.json());
 app.use(morgan("dev"));
 
 // Serve static files (images)
-app.use("/uploads", express.static("/tmp/uploads"));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Multer config for image upload
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const dest = "/tmp/uploads";
+    const dest = path.join(__dirname, "uploads");
     if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
     cb(null, dest);
   },
   filename: (req, file, cb) => {
     const userId = req.query.userId || "unknown";
-    const uploadsDir = "/tmp/uploads";
+    const uploadsDir = path.join(__dirname, "uploads");
     // Ensure directory exists
     if (!fs.existsSync(uploadsDir))
       fs.mkdirSync(uploadsDir, { recursive: true });
@@ -70,9 +70,7 @@ app.post("/upload/image", upload.single("image"), (req, res) => {
     console.log("No file received");
     return res.status(400).json({ error: "No image file provided" });
   }
-  const imageUrl = `${req.protocol}://${req.get("host")}/uploads/${
-    req.file.filename
-  }`;
+  const imageUrl = `https://${req.get("host")}/uploads/${req.file.filename}`;
   console.log("Image uploaded to:", imageUrl);
   res.json({ imageUrl });
 });
