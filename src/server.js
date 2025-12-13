@@ -21,16 +21,21 @@ app.use(express.json());
 app.use(morgan("dev"));
 
 // Serve static files (images)
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/uploads", express.static("/tmp/uploads"));
 
 // Multer config for image upload
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, "uploads"));
+    const dest = "/tmp/uploads";
+    if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
+    cb(null, dest);
   },
   filename: (req, file, cb) => {
     const userId = req.query.userId || "unknown";
-    const uploadsDir = path.join(__dirname, "uploads");
+    const uploadsDir = "/tmp/uploads";
+    // Ensure directory exists
+    if (!fs.existsSync(uploadsDir))
+      fs.mkdirSync(uploadsDir, { recursive: true });
     // Delete existing images for this user
     try {
       const files = fs.readdirSync(uploadsDir);
