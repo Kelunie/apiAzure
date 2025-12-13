@@ -1,6 +1,9 @@
 import express from "express";
 import morgan from "morgan";
 import cors from "cors";
+import multer from "multer";
+import path from "path";
+import { fileURLToPath } from "url";
 import {
   createUser,
   getUserById,
@@ -8,13 +11,42 @@ import {
   updateUserProfile,
 } from "./users.repo.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
 
+// Serve static files (images)
+app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
+
+// Multer config for image upload
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, "..", "uploads"));
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  },
+});
+const upload = multer({ storage });
+
 app.get("/health", (req, res) => {
   res.json({ ok: true, service: "chesskel-api" });
+});
+
+// Upload image
+app.post("/upload/image", upload.single("image"), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "No image file provided" });
+  }
+  const imageUrl = `${req.protocol}://${req.get("host")}/uploads/${
+    req.file.filename
+  }`;
+  res.json({ imageUrl });
 });
 
 // Create user
@@ -64,30 +96,49 @@ app.patch("/users/:id/profile", (req, res) => {
 // Update or create by email: upsert profile
 app.patch("/users/by-email/:email/profile", (req, res) => {
   const email = req.params.email;
-  const { profileImageUri = null, location = null, nombre, passwordHash } =
-    req.body || {};
+  const {
+    profileImageUrl = null,
+    location = null,
+    nombre,
+    passwordHash,
+  } = req.body || {};
 
   const existing = getUserByEmail(email);
   if (existing) {
-    const updated = updateUserProfile(existing.id, { profileImageUri, location });
+    const updated = updateUserProfile(existing.id, {
+      profileImageUrl,
+      location,
+    });
     return res.json(toUser(updated)); // 200 OK
   }
 
   // Not existing: create then update
+  if (!passwordHash) {
+    return res
+      .status(400)
+      .json({ error: "passwordHash requerido para crear usuario" });
+  }
   try {
     const newUser = createUser({
       nombre: nombre || email.split("@")[0],
       email,
-      passwordHash: passwordHash || "",
+      passwordHash,
     });
-    const applied = updateUserProfile(newUser.id, { profileImageUri, location });
+    const applied = updateUserProfile(newUser.id, {
+      profileImageUrl,
+      location,
+    });
     return res.status(201).json(toUser(applied)); // 201 Created
   } catch (e) {
     if (String(e.message).includes("UNIQUE")) {
       // Race: someone created it concurrently
       const found = getUserByEmail(email);
-      if (!found) return res.status(500).json({ error: "Error creando usuario" });
-      const applied = updateUserProfile(found.id, { profileImageUri, location });
+      if (!found)
+        return res.status(500).json({ error: "Error creando usuario" });
+      const applied = updateUserProfile(found.id, {
+        profileImageUrl,
+        location,
+      });
       return res.json(toUser(applied));
     }
     return res.status(500).json({ error: "Error creando usuario" });
@@ -116,7 +167,7 @@ function toUser(entity) {
     id: entity.id,
     name: entity.nombre,
     email: entity.email,
-    profileImageUri: entity.profile_image_uri || null,
+    profileImageUrl: entity.profile_image_url || null,
     location: entity.location || null,
   };
 }

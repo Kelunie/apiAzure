@@ -13,7 +13,7 @@ export function createUser({ nombre, email, passwordHash }) {
     email,
     password_hash: passwordHash,
     created_at: Date.now(),
-    profile_image_uri: null,
+    profile_image_url: null,
     location: null,
   };
   data.items.push(entity);
@@ -33,13 +33,13 @@ export function getUserByEmail(email) {
 
 export function updateUserProfile(
   id,
-  { profileImageUri = null, location = null }
+  { profileImageUrl = null, location = null }
 ) {
   const data = readUsers();
   const idx = data.items.findIndex((u) => u.id === Number(id));
   if (idx === -1) return null;
   const u = data.items[idx];
-  u.profile_image_uri = profileImageUri ?? null;
+  u.profile_image_url = profileImageUrl ?? null;
   u.location = location ?? null;
   data.items[idx] = u;
   writeUsers(data);
